@@ -1,7 +1,7 @@
-
 class LilGuyCreature:
-    def __init__(self):
+    def __init__(self, mqtt_client=None):
         self.mood = "neutral"
+        self.mqtt_client = mqtt_client
 
     def handle_event(self, event):
         previous_mood = self.mood
@@ -28,8 +28,16 @@ class LilGuyCreature:
             print(f"Unknown event: {event}")
             return
 
+        # Publish the interaction
+        if self.mqtt_client:
+            self.mqtt_client.publish_interaction(event, self.mood)
+
+        # Publish mood only when it changes
         if self.mood != previous_mood:
             print(f"Lil_Guy mood changed: {previous_mood} -> {self.mood}")
+
+            if self.mqtt_client:
+                self.mqtt_client.publish_mood(self.mood)
 
     def get_mood(self):
         return self.mood
