@@ -1,10 +1,13 @@
 
 from gpiozero import MotionSensor, Button
 from signal import pause
+from creature import LilGuyCreature
 
 
 class LilGuySensors:
-    def __init__(self):
+    def __init__(self, creature):
+        self.creature = creature
+
         # PIR motion sensor
         self.motion_sensor = MotionSensor(17)
 
@@ -36,11 +39,14 @@ class LilGuySensors:
         self.light_sensor.when_pressed = self._dark_detected
         self.light_sensor.when_released = self._light_detected
 
+    # Motion events
     def _motion_detected(self):
         print("MOVEMENT")
+        self.creature.handle_event("motion_detected")
 
     def _motion_stopped(self):
         print("NO movement")
+        self.creature.handle_event("motion_stopped")
 
     # Touch sensor 1
     def _touch_1_pressed(self):
@@ -52,8 +58,10 @@ class LilGuySensors:
     def _touch_1_released(self):
         if self.long_touch_1:
             print("LONG TOUCH")
+            self.creature.handle_event("long_touch")
         else:
             print("SHORT TOUCH")
+            self.creature.handle_event("short_touch")
 
     # Touch sensor 2
     def _touch_2_pressed(self):
@@ -65,14 +73,19 @@ class LilGuySensors:
     def _touch_2_released(self):
         if self.long_touch_2:
             print("LONG TOUCH")
+            self.creature.handle_event("long_touch")
         else:
             print("SHORT TOUCH")
+            self.creature.handle_event("short_touch")
 
+    # Light events
     def _light_detected(self):
         print("LIGHT")
+        self.creature.handle_event("light_detected")
 
     def _dark_detected(self):
         print("DARKNESS")
+        self.creature.handle_event("darkness_detected")
 
     def start(self):
         print("Sensors runningggg")
@@ -80,5 +93,6 @@ class LilGuySensors:
 
 
 if __name__ == "__main__":
-    sensors = LilGuySensors()
+    creature = LilGuyCreature()
+    sensors = LilGuySensors(creature)
     sensors.start()
