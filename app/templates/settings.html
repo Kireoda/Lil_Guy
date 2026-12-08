@@ -49,7 +49,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="/settings">Settings</a>
+                            <a class="nav-link active" href="/settings">Settings</a>
                         </li>
 
                         <li class="nav-item">
@@ -84,7 +84,7 @@
             </h1>
 
             <p class="hero-description">
-                Personalise your Lil_Guy and change how he behaves.
+                Personalise your Lil_Guy.
             </p>
         </section>
 
@@ -94,109 +94,85 @@
                 <h2>CREATURE PROFILE</h2>
             </div>
 
-            <form>
-                <div class="mb-3">
-                    <label for="creatureName" class="form-label">
-                        Creature Name
-                    </label>
+            {% if creature %}
 
-                    <input type="text" class="form-control bg-dark text-light border-info" id="creatureName"
-                        name="creature_name" placeholder="ADD CURRENT NAME HERE" maxlength="30">
-                </div>
+                <form id="settingsForm">
 
-                <div class="mb-3">
-                    <label for="personality" class="form-label">
-                        Personality
-                    </label>
+                    <div class="mb-3">
+                        <label for="creatureName" class="form-label">
+                            Creature Name
+                        </label>
 
-                    <select class="form-select bg-dark text-light border-info" id="personality" name="personality">
-                        <option value="" selected disabled>
-                            ADD CURRENT PERSONALITY HERE
-                        </option>
-                        <option value="Curious">Curious</option>
-                        <option value="Grumpy">Grumpy</option>
-                        <option value="Affectionate">Affectionate</option>
-                    </select>
-                </div>
-            </form>
+                        <input
+                            type="text"
+                            class="form-control bg-dark text-light border-info"
+                            id="creatureName"
+                            name="name"
+                            value="{{ creature.name }}"
+                            minlength="1"
+                            maxlength="30"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="personality" class="form-label">
+                            Personality
+                        </label>
+
+                        <select
+                            class="form-select bg-dark text-light border-info"
+                            id="personality"
+                            name="personality"
+                            required
+                        >
+                            <option value="Curious"
+                                {% if creature.personality == "Curious" %}selected{% endif %}>
+                                Curious
+                            </option>
+
+                            <option value="Grumpy"
+                                {% if creature.personality == "Grumpy" %}selected{% endif %}>
+                                Grumpy
+                            </option>
+
+                            <option value="Affectionate"
+                                {% if creature.personality == "Affectionate" %}selected{% endif %}>
+                                Affectionate
+                            </option>
+                        </select>
+                    </div>
+
+                    <p id="errorMessage" class="text-danger"></p>
+                    <p id="successMessage" class="text-success"></p>
+
+                    <button type="submit" class="btn btn-enter" id="saveButton">
+                        SAVE SETTINGS
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <p class="text-muted">
+                    You haven't created your Lil_Guy yet.
+                    Visit your dashboard to create one first.
+                </p>
+
+                <a href="/dashboard" class="btn btn-enter">
+                    GO TO DASHBOARD
+                </a>
+
+            {% endif %}
 
         </section>
-
-        <section class="dashboard-panel mb-4">
-
-            <div class="panel-heading">
-                <h2>BEHAVIOUR</h2>
-            </div>
-
-            <div class="mb-3">
-                <label for="touchSensitivity" class="form-label">
-                    Touch Response
-                </label>
-
-                <select class="form-select bg-dark text-light border-info" id="touchSensitivity" name="touch_response">
-                    <option value="" selected disabled>
-                        ADD TOUCH RESPONSE SETTING HERE
-                    </option>
-                    <option value="gentle">Gentle</option>
-                    <option value="normal">Normal</option>
-                    <option value="playful">Playful</option>
-                </select>
-            </div>
-
-            <div class="mb-3">
-                <label for="sleepMode" class="form-label">
-                    Sleep Behaviour
-                </label>
-
-                <select class="form-select bg-dark text-light border-info" id="sleepMode" name="sleep_mode">
-                    <option value="" selected disabled>
-                        ADD SLEEP BEHAVIOUR HERE
-                    </option>
-                    <option value="automatic">Automatic</option>
-                    <option value="scheduled">Scheduled</option>
-                </select>
-            </div>
-        </section>
-
-        <section class="dashboard-panel mb-4">
-
-            <div class="panel-heading">
-                <h2>SLEEP ROUTINE</h2>
-            </div>
-
-            <p class="text-muted">
-                Configure when your Lil_Guy should rest and wake up.
-            </p>
-
-            <div class="mb-3">
-                <label for="sleepTime" class="form-label">
-                    Bedtime
-                </label>
-
-                <input type="time" class="form-control bg-dark text-light border-info" id="sleepTime" name="sleep_time">
-            </div>
-
-            <div class="mb-3">
-                <label for="wakeTime" class="form-label">
-                    Wake-up Time
-                </label>
-
-                <input type="time" class="form-control bg-dark text-light border-info" id="wakeTime" name="wake_time">
-            </div>
-        </section>
-
-        <div class="mb-4">
-            <button type="button" class="btn btn-enter">
-                SAVE SETTINGS
-            </button>
-        </div>
     </main>
 
     <footer class="site-footer">
         <span>LIL_GUY DIGITAL COMPANION</span>
         <span>CONFIGURATION // VERSION 0.1</span>
     </footer>
-        
+
     <script>
         document.getElementById("logoutButton").addEventListener("click", async () => {
             try {
@@ -215,9 +191,58 @@
                 alert("Unable to connect to the server.");
             }
         });
+
+        const settingsForm = document.getElementById("settingsForm");
+
+        if (settingsForm) {
+            settingsForm.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const errorMessage = document.getElementById("errorMessage");
+                const successMessage = document.getElementById("successMessage");
+                const saveButton = document.getElementById("saveButton");
+
+                errorMessage.textContent = "";
+                successMessage.textContent = "";
+
+                const name = document.getElementById("creatureName").value.trim();
+                const personality = document.getElementById("personality").value;
+
+                saveButton.disabled = true;
+                saveButton.textContent = "SAVING...";
+
+                try {
+                    const response = await fetch("/creatures/", {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        credentials: "same-origin",
+                        body: JSON.stringify({
+                            name: name,
+                            personality: personality
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok) {
+                        successMessage.textContent = "Settings saved successfully!";
+                    } else {
+                        errorMessage.textContent =
+                            data.detail || "Unable to save settings.";
+                    }
+
+                } catch (error) {
+                    errorMessage.textContent = "Unable to connect to the server.";
+                } finally {
+                    saveButton.disabled = false;
+                    saveButton.textContent = "SAVE SETTINGS";
+                }
+            });
+        }
     </script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
-
 </html>

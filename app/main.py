@@ -152,12 +152,20 @@ def interactions_page(
 @app.get("/settings")
 def settings_page(
     request: Request,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    creature = db.scalar(
+        select(Creature).where(Creature.owner_id == current_user.id)
+    )
+
     return templates.TemplateResponse(
         request=request,
         name="settings.html",
-        context={"current_user": current_user},
+        context={
+            "current_user": current_user,
+            "creature": creature,
+        },
     )
 
 # Database health check
