@@ -18,6 +18,7 @@ def main():
 
     finally:
         sensors.stop()
+        creature.close()
         mqtt_client.disconnect()
 
 

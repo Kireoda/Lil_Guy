@@ -1,7 +1,17 @@
+from display import LilGuyDisplay
+
+
 class LilGuyCreature:
     def __init__(self, mqtt_client=None):
         self.mood = "neutral"
+        self.personality = "Curious"
         self.mqtt_client = mqtt_client
+
+        # Initialise OLED display
+        self.display = LilGuyDisplay()
+
+        # Show initial expression
+        self.display.show_face(self.mood, self.personality)
 
     def handle_event(self, event):
         previous_mood = self.mood
@@ -28,16 +38,24 @@ class LilGuyCreature:
             print(f"Unknown event: {event}")
             return
 
-        # Publish the interaction
         if self.mqtt_client:
             self.mqtt_client.publish_interaction(event, self.mood)
 
-        # Publish mood only when it changes
         if self.mood != previous_mood:
             print(f"Lil_Guy mood changed: {previous_mood} -> {self.mood}")
+
+            # Update OLED expression
+            self.display.show_face(self.mood, self.personality)
 
             if self.mqtt_client:
                 self.mqtt_client.publish_mood(self.mood)
 
+    def set_personality(self, personality):
+        self.personality = personality
+        self.display.show_face(self.mood, self.personality)
+
     def get_mood(self):
         return self.mood
+
+    def close(self):
+        self.display.close()

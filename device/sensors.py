@@ -13,7 +13,7 @@ class LilGuySensors:
         self.touch_sensor_1 = Button(22, pull_up=False, hold_time=1)
         self.touch_sensor_2 = Button(24, pull_up=False, hold_time=1)
 
-        # Light sensor digital output
+        # Light sensor
         self.light_sensor = Button(27, pull_up=False)
 
         # LEDs
@@ -41,16 +41,17 @@ class LilGuySensors:
         self.touch_sensor_2.when_released = self._touch_2_released
 
         # Register light events
-        self.light_sensor.when_pressed = self._dark_detected
-        self.light_sensor.when_released = self._light_detected
+        self.light_sensor.when_pressed = self._light_detected
+        self.light_sensor.when_released = self._dark_detected
 
-    # LED and buzzer functions
+    # LED functions
     def _start_leds(self):
         self.blue_led.blink(on_time=0.5, off_time=1.5, background=True)
         self.yellow_led.blink(on_time=0.5, off_time=1.5, background=True)
 
+    # Buzzer function
     def _beep(self):
-        self.buzzer.beep(on_time=0.15, off_time=0.1, n=1, background=True)
+        self.buzzer.beep(on_time=0.5, off_time=0.1, n=1, background=True)
 
     # Motion events
     def _motion_detected(self):
