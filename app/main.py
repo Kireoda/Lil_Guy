@@ -1,4 +1,4 @@
-
+from app.mqtt_subscriber import start_mqtt_subscriber
 from fastapi import FastAPI, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -16,6 +16,22 @@ from app.dependencies import get_current_user
 load_dotenv()
 
 app = FastAPI(title="Lil_Guy")
+mqtt_client = None
+
+
+@app.on_event("startup")
+def start_mqtt():
+    global mqtt_client
+    mqtt_client = start_mqtt_subscriber()
+
+
+@app.on_event("shutdown")
+def stop_mqtt():
+    global mqtt_client
+    if mqtt_client:
+        mqtt_client.loop_stop()
+        mqtt_client.disconnect()
+        print("Lil_Guy MQTT subscriber disconnected.")
 
 session_secret = os.getenv("SESSION_SECRET")
 
