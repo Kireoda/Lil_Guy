@@ -1,5 +1,4 @@
 # AI Chat Log — Lil_Guy
-
 Based on these CA guidelines and this README.md what is the recommended Github structure?
 
 I'd organise it like this for your individual IoT CA.
@@ -822,3 +821,173 @@ http://127.0.0.1:8000/static/css/style.css
 - If you still get a 404: FastAPI is looking in the wrong location, or the file isn't where expected.
 You shouldn't need to reinstall anything or rewrite your CSS.
 If it still fails, send me a screenshot of your VS Code Explorer showing the app/static folders and style.css. I can pinpoint the mismatch from that.
+
+How do I connect the Raspberry Pi hardware and sensors to Lil_Guy?
+
+The Raspberry Pi 5 is used as the main controller for the physical creature. The hardware includes an OLED display, PIR motion sensor, two TTP223 touch sensors, a light sensor, LEDs and a buzzer.
+
+The device uses Python to read sensor inputs and control the output components. The project was organised into separate files:
+
+main.py – Starts the device application.
+
+sensors.py – Handles sensor input and GPIO components.
+
+creature.py – Manages mood and personality behaviour.
+
+display.py – Controls OLED facial expressions.
+
+mqtt_client.py – Handles MQTT communication.
+
+How should I connect the physical device to the web application?
+
+MQTT was selected to provide communication between the Raspberry Pi and the cloud application.
+
+The following topics were used:
+
+lilguy/device/status – Device status and mood updates.
+
+lilguy/device/events – Sensor and interaction events.
+
+lilguy/device/config – Configuration updates sent to the device.
+
+The Raspberry Pi publishes status and interaction events, while the backend subscribes to these messages and stores relevant information in the database.
+
+The backend can also publish personality updates, which the Raspberry Pi receives and applies to the OLED display.
+
+How do I configure MQTT securely?
+
+Mosquitto was configured on the AWS server as the MQTT broker.
+
+Separate usernames and passwords were created for the Raspberry Pi and backend application. Access Control Lists (ACLs) were configured to restrict which MQTT topics each account could access.
+
+The Raspberry Pi connects using MQTT over TLS on port 8883, while the backend connects locally through 127.0.0.1 on port 1883.
+
+How do I deploy Lil_Guy to AWS and connect my custom domain?
+
+The application was deployed to an AWS EC2 instance running Ubuntu.
+
+The deployment uses:
+
+AWS EC2 to host the application.
+
+Uvicorn to run FastAPI.
+
+systemd to manage the application as a background service.
+
+Caddy as a reverse proxy.
+
+Let's Encrypt to provide HTTPS certificates.
+
+The custom domain was configured as:
+
+https://lilguy.ie
+
+How should I secure the web application and user accounts?
+
+Argon2 password hashing was used to protect stored passwords. Session-based authentication was implemented to manage logged-in users, and protected routes prevent unauthorised access to application functionality.
+
+Sensitive configuration, including session secrets and MQTT credentials, is stored using environment variables rather than being hard-coded into the source code.
+
+HTTPS and MQTT over TLS are used to encrypt communication.
+
+Can you help me organise the project documentation?
+
+The documentation was organised into separate Markdown files to make the project easier to understand and maintain.
+
+The files include:
+
+README.md – Project overview, technologies, features and setup information.
+
+architecture.md – System architecture, components and communication flow.
+
+hardware.md – Hardware components, GPIO connections and wiring.
+
+security.md – Authentication, encryption and access control.
+
+testing.md – Testing areas, results and known issues.
+
+Can you help me design the Lil_Guy web application?
+
+The chosen design direction was cyber-futuristic, using dark navy and black backgrounds with neon pink and lime green accents. Cyber-sigilism-inspired graphics and futuristic typography were selected for the visual identity.
+
+The application was designed to be responsive, with a horizontal navigation bar on desktop and a hamburger menu on mobile.
+
+The dashboard design includes:
+
+A device connection indicator.
+
+Lil_Guy's current mood, represented through its facial expression and halo colour.
+
+Device information on desktop.
+
+A recent interaction feed showing events such as petting and touching.
+
+A CSS template was developed using custom properties, responsive layouts, neon styling and accessibility considerations.
+
+What was the issue with my CSS not loading?
+
+The terminal showed:
+
+GET /static/css/style.css HTTP/1.1 404 Not Found
+
+This indicated that FastAPI could not locate the stylesheet.
+
+The issue was investigated by checking the static folder structure, the StaticFiles configuration in main.py and the stylesheet link in index.html.
+
+The expected structure was:
+
+app/static/css/style.css
+
+FastAPI needed to mount the static directory so that files could be accessed through /static/.
+
+How should I set up the Lil_Guy project on the Raspberry Pi?
+
+I already had a GitHub repository for Lil_Guy and wanted to run the device code directly on my Raspberry Pi rather than recreate the project manually. You helped me connect to the Raspberry Pi through SSH using its hostname and username, and explained how to clone the existing repository and work with the project files on the Pi.
+
+The Raspberry Pi was configured with the hostname microwave and username anastasija. We also used SSH to access the device and run Python scripts remotely.
+
+I am getting a GPIO busy error when testing my sensors. What does this mean?
+
+The GPIO busy error occurred because another Python process was already using the GPIO pin. We identified that a suspended sensors.py process was holding GPIO17.
+
+You explained that I needed to stop the existing process before running the sensor test again. This allowed the GPIO pin to become available so the sensor code could run correctly.
+
+How do I run the Python project locally on Windows?
+
+I was having issues running the Python application because PowerShell was blocking virtual environment activation due to its execution policy.
+
+You explained that I could avoid changing the PowerShell execution policy by running Python directly from the virtual environment using:
+
+.\.venv\Scripts\python.exe
+
+This allowed me to run the application using the correct installed dependencies without needing to activate the environment manually. I was then able to test the registration and login functionality locally.
+
+How do I manage my GitHub repository and upload project changes?
+
+I had an issue where my local Git repository and the GitHub repository had unrelated commit histories. You explained how to merge the two histories using:
+
+git merge origin/main --allow-unrelated-histories
+
+After resolving any merge conflicts, I could push the changes to GitHub. You also explained the normal workflow for saving changes:
+
+git add . to stage changes.
+
+git commit -m "Describe what you changed" to create a commit.
+
+git push to upload the commit to GitHub.
+
+You also reminded me to keep sensitive files, such as .env, out of the repository.
+
+How do I make sure the Raspberry Pi receives personality changes from the website?
+
+I wanted the personality selected in the web application to update the physical Lil_Guy device. We worked on connecting the MQTT client to the creature logic so that incoming configuration messages could update its personality.
+
+The Raspberry Pi subscribes to the device configuration topic. When the backend publishes a personality change, the device receives it and calls the creature's personality update function, which redraws the OLED expression.
+
+I later confirmed that changing the personality through the website successfully updated the physical device.
+
+How should the device connect to MQTT when it starts?
+
+We worked on the order in which the device components should be initialised. The creature needs to be passed to the MQTT client before the connection is established so that incoming configuration messages can update the correct creature instance.
+
+The device startup process therefore creates the MQTT client and creature, assigns the creature to the MQTT client, connects to the broker and then starts the sensors. This allows the device to receive personality updates while it is running.
