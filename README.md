@@ -2,8 +2,10 @@
 
 ## Project Overview
 Lil_Guy is an interactive digital companion inspired by virtual pet applications such as Pou. The project combines a physical creature with a cloud-hosted web application, allowing users to interact with their companion in the real world and monitor its mood online.
-The physical creature is housed in a small enclosure and uses a Raspberry Pi 5 to control its sensors and outputs. An OLED display will show facial expressions, while touch, light and motion sensors influence its behaviour. A buzzer and LEDs provide additional feedback.
-The cloud-hosted web application allows users to register, create and manage their creature, and view information about its status and interactions. SOME FEATURES ARE NOT YET IMPLEMENTED.
+
+The physical creature is housed in a small enclosure and uses a Raspberry Pi 5 to control its sensors and outputs. An OLED display shows facial expressions, while touch, light and motion sensors influence its behaviour. A buzzer and LEDs provide additional feedback.
+
+The cloud-hosted web application allows users to register, create and manage their creature, and view information about its status and interactions.
 
 The project is being developed as an IoT Continuous Assessment for Software Development.
 
@@ -16,25 +18,25 @@ The project is being developed as an IoT Continuous Assessment for Software Deve
 - Deploy the web application on AWS using a custom domain and HTTPS.
 - Apply appropriate security measures to protect user accounts, device communication and stored data.
 
-## Planned Features
+## Features
 ### Physical Creature
 - Display facial expressions and moods using an OLED screen.
 - React differently to short touches and longer interactions.
 - Become sleepy depending on light conditions.
-- Wake up when motion is detected.
-- Use buzzer sounds and LEDs to communicate its mood.
-- Display the current time, subject to final implementation.
+- Wake up when motion or light is detected.
+- Use buzzer sounds and LEDs to communicate with the user.
+- Display different facial expressions depending on the selected personality.
 
 ### Web Application
 - User registration, login and logout.
 - Create and manage a personal creature.
 - Display creature information and current mood.
 - Show interaction history.
-- Allow limited customisation, such as changing the creature's name or selecting predefined options.
-- Provide a foundation for sleep and wake reminders, depending on development time.
+- Allow users to customise their creature's name and personality.
+- Update the physical device's personality through MQTT when changed on the website.
 
 ### Planned Extensions
-Additional features may include scheduled sleep and wake behaviours, morning wake-up animations, evening yawns and browser notifications. These will be considered after the main hardware, application and communication requirements are working.
+Additional features may include scheduled sleep and wake behaviours, morning wake-up animations, evening yawns and browser notifications.
 
 ## Technologies Used
 
@@ -48,7 +50,8 @@ Additional features may include scheduled sleep and wake behaviours, morning wak
 | Jinja2 | Server-side HTML templating. |
 | Bootstrap | Responsive interface and reusable components. |
 | GPIO Zero | Raspberry Pi GPIO and sensor control. |
-| MQTT | Planned publish-subscribe communication between the device and cloud application. |
+| Paho MQTT | MQTT client communication. |
+| Mosquitto | MQTT broker for publish-subscribe communication. |
 | AWS EC2 | Cloud hosting for the web application. |
 | Ubuntu | Operating system running on the AWS server. |
 | Uvicorn | ASGI server for running FastAPI. |
@@ -56,19 +59,16 @@ Additional features may include scheduled sleep and wake behaviours, morning wak
 | Let's Encrypt | HTTPS certificate provider. |
 | Git and GitHub | Version control and source code management. |
 
-Technology choices may change during development.
-
 ## Hardware Components
 The physical prototype includes:
 
 - Raspberry Pi 5 (2 GB) and starter kit.
 - OLED display for facial expressions.
-- TTP223 capacitive touch sensors.
-- Photo-transistor light sensor.
+- Two TTP223 capacitive touch sensors.
+- Light sensor.
 - PIR motion sensor.
-- DHT22 temperature and humidity sensor.
 - Piezo buzzer.
-- LEDs and suitable resistors.
+- Blue and yellow LEDs with suitable resistors.
 - Breadboard and jumper wires.
 - Plastic enclosure for the creature.
 
@@ -83,12 +83,17 @@ It provides the user-facing interface and handles communication with the databas
 - Creature creation and management.
 - Retrieval and updating of creature information.
 - Database integration using SQLite and SQLAlchemy.
-- Dashboard for accessing creature information.
+- Dashboard for accessing creature information and device status.
+- Interaction history displaying recorded creature events.
+- Settings page for changing the creature's name and personality.
+- MQTT integration for sending personality updates to the Raspberry Pi.
 
 ### Application Architecture
 The frontend communicates with the FastAPI backend through HTTP requests. The backend processes requests, applies application logic and interacts with the SQLite database using SQLAlchemy.
 
 Jinja2 is used to render dynamic information within the HTML templates, while JavaScript handles selected frontend interactions.
+
+The backend also uses an MQTT subscriber to receive messages from the Raspberry Pi and update the database with the creature's mood and interactions.
 
 ## Cloud Deployment
 The web application is deployed on an AWS EC2 virtual server running Ubuntu.
@@ -102,7 +107,7 @@ A custom domain, **https://lilguy.ie**, has been configured to provide public ac
 - **systemd:** Manages the application as a background service.
 - **Caddy:** Acts as a reverse proxy and manages HTTPS.
 - **DNS:** Directs the custom domain to the AWS server.
-- **Let's Encrypt:** Provides automatically managed HTTPS certificates.
+- **Let's Encrypt:** Provides HTTPS certificates.
 
 Caddy receives incoming web requests and forwards them to the FastAPI application running locally on the server.
 The application is accessible at:
@@ -111,16 +116,18 @@ https://lilguy.ie
 
 ## System Architecture
 
-The system consists of two main components: the physical creature and the cloud application.
+The system consists of two main components: the physical creature and the cloud application. An MQTT broker facilitates communication between them.
 
 ### Physical Device
 The Raspberry Pi manages the creature's local behaviour, including:
 - Reading sensor inputs.
 - Processing user interactions.
-- Managing the creature's mood.
+- Managing the creature's mood and personality.
 - Controlling the OLED display, LEDs and buzzer.
+- Publishing mood and interaction information through MQTT.
+- Receiving personality updates from the web application.
 
-The device is designed to maintain its basic behaviour locally, even when an internet connection is unavailable.
+The device handles its basic sensor reactions locally, allowing it to respond to physical interactions without requiring a request to the cloud for every event.
 
 ### Cloud Application
 
@@ -130,73 +137,78 @@ The AWS-hosted application manages:
 - Interaction records.
 - Database operations.
 - The web dashboard.
+- MQTT communication with the physical device.
 
 ### Communication
-MQTT will provide communication between the Raspberry Pi and the cloud application.
-The Raspberry Pi will publish sensor events and creature information to an MQTT broker. The FastAPI backend will subscribe to relevant messages, process them and store the information in the database.
-The web application will also provide a foundation for sending supported commands back to the physical device.
 
-**Current status:** The web application is deployed and the Raspberry Pi sensor implementation is underway. Full MQTT communication between the device and cloud application remains to be implemented.
+Mosquitto provides MQTT publish-subscribe communication between the Raspberry Pi and the cloud application.
+
+The Raspberry Pi publishes sensor events and creature information to the MQTT broker. The FastAPI backend subscribes to these messages, processes them and stores the relevant information in the database.
+
+The web application can also send information back to the physical device. When a user changes the creature's personality through the settings page, the backend publishes the updated personality through MQTT. The Raspberry Pi receives this message and updates the OLED display.
 
 ## Security
 
 Security is considered throughout development to protect user accounts, device communication and stored information.
-Current security measures include:
+
+Implemented security measures include:
 
 - Argon2 password hashing to protect user passwords.
 - Session-based authentication.
 - Protected routes to prevent unauthorised access.
 - Environment variables for sensitive configuration.
 - HTTPS/TLS for encrypted browser-to-server communication.
-- Encrypted AWS storage volumes.
+- MQTT username and password authentication.
+- MQTT over TLS for communication between the Raspberry Pi and AWS broker.
+- Mosquitto ACL permissions to restrict access to MQTT topics.
 - Restricted SSH access to the cloud server.
-
-Further security measures planned include:
-
-- MQTT authentication.
-- MQTT over TLS.
-- Broker permissions and access controls.
-- Restricted access to device communication channels and stored data.
+- A local MQTT connection between the backend and broker.
 
 ## Version Control
 
 Git and GitHub are used to manage the source code and track development progress.
-The project uses a shared repository with separate application and device components.
+
+The project uses a repository with separate application and device components.
+
 Repository: https://github.com/Kireoda/Lil_Guy
-Feature branches are used to develop and test individual parts of the project before merging changes into the main branch.
+
+Feature branches are used to develop and manage individual parts of the project before merging changes into the main branch.
 
 ## Project Status
 
-**Current stage: Web application deployed; physical device development and integration in progress.**
+**Current stage: Working physical prototype integrated with the cloud-hosted web application.**
 
 | Component | Status |
 |---|---|
-| Raspberry Pi setup | Completed |
+| Raspberry Pi 5 setup | Completed |
 | Physical enclosure | Assembled |
-| Touch sensor detection | Implemented and tested |
+| Touch sensor detection | Implemented |
 | Short and long touch detection | Implemented |
-| LED and buzzer testing | Completed |
-| PIR motion detection | Connected; further testing required |
-| Light sensor | Connected; readings require debugging |
-| OLED display | Integration outstanding |
-| DHT22 | Integration outstanding |
-| Creature mood logic | Initial implementation |
+| LED control | Implemented |
+| Buzzer feedback | Implemented |
+| PIR motion detection | Implemented |
+| Light sensor | Implemented |
+| OLED display | Implemented |
+| Creature mood logic | Implemented |
+| Personality-specific expressions | Implemented |
+| Website personality updates to device | Implemented |
 | Web application | Implemented |
 | User authentication | Implemented |
 | Database integration | Implemented |
+| Interaction history | Implemented |
 | AWS deployment | Completed |
 | Custom domain and HTTPS | Configured |
-| MQTT communication | Not yet integrated |
-| Device-to-cloud integration | Outstanding |
+| MQTT communication | Implemented |
+| Device-to-cloud integration | Implemented |
+| Cloud-to-device integration | Implemented |
 
 ## Documentation
-Detailed documentation will be maintained in the `docs/` directory, including:
+Detailed documentation is maintained in the `docs/` directory, including:
 
 - System architecture.
 - Hardware wiring diagrams.
 - Hardware testing.
-- Software design and implementation.
 - Security decisions.
 - Development progress and testing results.
 
-Additional project documentation includes or will be included in the AI chat log and README updates.
+Additional project documentation includes the AI chat log and AI usage declaration.
