@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.models.entities import Creature, Interaction
 
+last_message_at = None
 
 def on_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
@@ -19,8 +20,10 @@ def on_connect(client, userdata, flags, reason_code, properties):
         print(f"MQTT connection failed: {reason_code}")
 
 
-def on_message(client, userdata, message):
+def on_message(client, userdata, message): 
+    global last_message_at
     try:
+        global last_message_at
         payload = json.loads(message.payload.decode("utf-8"))
         print(f"MQTT message received: {message.topic}")
 

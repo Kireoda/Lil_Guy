@@ -4,6 +4,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import inspect, text, select
 from sqlalchemy.orm import Session
+import app.mqtt_subscriber as mqtt_subscriber
+from datetime import UTC, datetime, timedelta
 
 from app.database import Base, engine, get_db
 from app.models.entities import Creature, Interaction, User
@@ -84,6 +86,18 @@ def dashboard(
 
     recent_interactions = []
 
+    last_seen = mqtt_subscriber.last_message_at
+
+    device_online = (
+        last_seen is not None
+        and datetime.now(UTC) - last_seen < timedelta(seconds=60)
+    )
+
+    if last_seen:
+        last_seen_display = last_seen.strftime("%d %b %Y, %H:%M:%S UTC")
+    else:
+        last_seen_display = "Never connected"
+
     if creature:
         recent_interactions = db.scalars(
             select(Interaction)
@@ -99,6 +113,8 @@ def dashboard(
             "current_user": current_user,
             "creature": creature,
             "recent_interactions": recent_interactions,
+            "device_online": device_online,
+            "last_seen_display": last_seen_display,
         },
     )
 
