@@ -10,6 +10,7 @@ class LilGuyMQTT:
         self.port = int(os.getenv("LILGUY_MQTT_PORT", "8883"))
         self.username = os.getenv("LILGUY_MQTT_USERNAME")
         self.password = os.getenv("LILGUY_MQTT_PASSWORD")
+        self.creature = None
 
         if not self.broker:
             raise ValueError("LILGUY_MQTT_HOST is not configured")
@@ -26,6 +27,40 @@ class LilGuyMQTT:
 
         # Enable TLS encryption
         self.client.tls_set()
+
+        # Register MQTT callbacks
+        self.client.on_connect = self.on_connect
+        self.client.on_message = self.on_message
+
+    def set_creature(self, creature):
+        self.creature = creature
+
+    def on_connect(self, client, userdata, flags, reason_code, properties):
+        if reason_code == 0:
+            print("Connected to MQTT broker!")
+            client.subscribe("lilguy/device/config", qos=1)
+            print("Subscribed to personality updates!")
+        else:
+            print(f"MQTT connection failed: {reason_code}")
+
+    def on_message(self, client, userdata, message):
+        try:
+            payload = json.loads(message.payload.decode("utf-8"))
+
+            if message.topic == "lilguy/device/config":
+                personality = payload.get("personality")
+
+                if personality in ["Curious", "Grumpy", "Affectionate"]:
+                    if self.creature:
+                        self.creature.set_personality(personality)
+                        print(f"Personality updated: {personality}")
+                    else:
+                        print("Personality received, but creature is not ready.")
+                else:
+                    print("Invalid personality received.")
+
+        except (json.JSONDecodeError, UnicodeDecodeError) as error:
+            print(f"Invalid MQTT message: {error}")
 
     def connect(self):
         print("Connecting to MQTT broker...")

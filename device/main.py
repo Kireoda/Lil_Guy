@@ -6,8 +6,11 @@ from mqtt_client import LilGuyMQTT
 load_dotenv()
 def main():
     mqtt_client = LilGuyMQTT()
-    mqtt_client.connect()
+
     creature = LilGuyCreature(mqtt_client)
+    mqtt_client.set_creature(creature)
+    mqtt_client.connect()
+
     sensors = LilGuySensors(creature)
 
     try:
