@@ -1,7 +1,7 @@
+from dotenv import load_dotenv
 from creature import LilGuyCreature
 from sensors import LilGuySensors
 from mqtt_client import LilGuyMQTT
-from dotenv import load_dotenv
 
 load_dotenv()
 def main():
@@ -17,6 +17,7 @@ def main():
         print("Stopping Lil_Guy...")
 
     finally:
+        sensors.stop()
         mqtt_client.disconnect()
 
 

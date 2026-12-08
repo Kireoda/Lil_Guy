@@ -1,8 +1,6 @@
 
-from gpiozero import MotionSensor, Button
+from gpiozero import MotionSensor, Button, LED, Buzzer
 from signal import pause
-from creature import LilGuyCreature
-
 
 class LilGuySensors:
     def __init__(self, creature):
@@ -17,6 +15,13 @@ class LilGuySensors:
 
         # Light sensor digital output
         self.light_sensor = Button(27, pull_up=False)
+
+        # LEDs
+        self.blue_led = LED(25)
+        self.yellow_led = LED(23)
+
+        # Buzzer
+        self.buzzer = Buzzer(18)
 
         # Track long touches
         self.long_touch_1 = False
@@ -38,6 +43,14 @@ class LilGuySensors:
         # Register light events
         self.light_sensor.when_pressed = self._dark_detected
         self.light_sensor.when_released = self._light_detected
+
+    # LED and buzzer functions
+    def _start_leds(self):
+        self.blue_led.blink(on_time=0.5, off_time=1.5, background=True)
+        self.yellow_led.blink(on_time=0.5, off_time=1.5, background=True)
+
+    def _beep(self):
+        self.buzzer.beep(on_time=0.15, off_time=0.1, n=1, background=True)
 
     # Motion events
     def _motion_detected(self):
@@ -61,6 +74,7 @@ class LilGuySensors:
             self.creature.handle_event("long_touch")
         else:
             print("SHORT TOUCH")
+            self._beep()
             self.creature.handle_event("short_touch")
 
     # Touch sensor 2
@@ -76,6 +90,7 @@ class LilGuySensors:
             self.creature.handle_event("long_touch")
         else:
             print("SHORT TOUCH")
+            self._beep()
             self.creature.handle_event("short_touch")
 
     # Light events
@@ -89,10 +104,35 @@ class LilGuySensors:
 
     def start(self):
         print("Sensors runningggg")
+        self._start_leds()
         pause()
+
+    def stop(self):
+        self.blue_led.off()
+        self.yellow_led.off()
+        self.buzzer.off()
+
+        self.blue_led.close()
+        self.yellow_led.close()
+        self.buzzer.close()
+
+        self.motion_sensor.close()
+        self.touch_sensor_1.close()
+        self.touch_sensor_2.close()
+        self.light_sensor.close()
+
+        print("Hardware stopped")
 
 
 if __name__ == "__main__":
+    from creature import LilGuyCreature
+
     creature = LilGuyCreature()
     sensors = LilGuySensors(creature)
-    sensors.start()
+
+    try:
+        sensors.start()
+    except KeyboardInterrupt:
+        print("Stopping Lil_Guy...")
+    finally:
+        sensors.stop()
