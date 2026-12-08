@@ -71,6 +71,7 @@ def home(request: Request):
         context={},
     )
 
+
 @app.get("/dashboard")
 def dashboard(
     request: Request,
@@ -81,12 +82,23 @@ def dashboard(
         select(Creature).where(Creature.owner_id == current_user.id)
     )
 
+    recent_interactions = []
+
+    if creature:
+        recent_interactions = db.scalars(
+            select(Interaction)
+            .where(Interaction.creature_id == creature.id)
+            .order_by(Interaction.occurred_at.desc())
+            .limit(4)
+        ).all()
+
     return templates.TemplateResponse(
         request=request,
         name="dashboard.html",
         context={
             "current_user": current_user,
             "creature": creature,
+            "recent_interactions": recent_interactions,
         },
     )
 
